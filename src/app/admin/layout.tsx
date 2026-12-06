@@ -9,6 +9,7 @@ import {
   Users,
   Anchor,
   FileText,
+  ClipboardList,
   LogOut,
   Menu,
   X,
@@ -17,10 +18,11 @@ import {
 import { supabase } from '@/lib/supabase/client'
 
 const navItems = [
-  { href: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { href: '/admin/customers', icon: Users,            label: 'Customers' },
-  { href: '/admin/vessels',   icon: Anchor,           label: 'Vessels' },
-  { href: '/admin/blog',      icon: FileText,         label: 'Blog' },
+  { href: '/admin/dashboard',        icon: LayoutDashboard, label: 'Dashboard' },
+  { href: '/admin/customers',        icon: Users,           label: 'Customers' },
+  { href: '/admin/vessels',          icon: Anchor,          label: 'Vessels' },
+  { href: '/admin/service-requests', icon: ClipboardList,   label: 'Service Requests' },
+  { href: '/admin/blog',             icon: FileText,        label: 'Blog' },
 ]
 
 function NavContent({
