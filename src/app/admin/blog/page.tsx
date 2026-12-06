@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import {
-  PlusCircle, Sparkles, Eye, Pencil, Trash2, Globe, Archive,
-  X, Check, ChevronDown, ChevronUp, ExternalLink,
+  PlusCircle, Sparkles, Pencil, Trash2, Globe, Archive,
+  X, Check, ChevronDown, ChevronUp, ExternalLink, ImageIcon, Upload,
 } from 'lucide-react'
 
 type TabType = 'posts' | 'generate'
@@ -50,8 +50,10 @@ function slugify(text: string) {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
 }
 
-function tagsToString(tags: string[] | undefined) {
-  return (tags ?? []).join(', ')
+function tagsToString(tags: unknown) {
+  if (!tags) return ''
+  if (Array.isArray(tags)) return tags.join(', ')
+  return String(tags)
 }
 
 function stringToTags(str: string) {
@@ -69,6 +71,80 @@ function StatusBadge({ status }: { status: PostStatus }) {
     }`}>
       {status === 'published' ? 'Published' : 'Draft'}
     </span>
+  )
+}
+
+// ── Image upload field ────────────────────────────────────────────────────────
+
+function ImageUploadField({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (url: string) => void
+}) {
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState<string | null>(null)
+
+  async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setUploading(true)
+    setUploadError(null)
+    const fd = new FormData()
+    fd.append('file', file)
+    try {
+      const res = await fetch('/api/admin/blog/upload', { method: 'POST', body: fd })
+      const json = await res.json()
+      if (!res.ok) setUploadError(json.error ?? 'Upload failed.')
+      else onChange(json.url)
+    } catch (err: any) {
+      setUploadError(err.message ?? 'Upload failed.')
+    } finally {
+      setUploading(false)
+      e.target.value = ''
+    }
+  }
+
+  return (
+    <div className="md:col-span-2">
+      <label className="block text-sm font-medium text-gray-700 mb-1">Featured Image</label>
+      {value ? (
+        <div className="relative rounded-lg overflow-hidden border border-gray-200 bg-gray-50">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={value} alt="Featured" className="w-full h-44 object-cover" />
+          <div className="absolute top-2 right-2 flex gap-2">
+            <label className="flex items-center gap-1 bg-black/60 hover:bg-black/80 text-white text-xs font-medium px-2.5 py-1.5 rounded cursor-pointer transition-colors">
+              <Upload size={12} /> {uploading ? 'Uploading…' : 'Replace'}
+              <input type="file" accept="image/*" className="hidden" onChange={handleFile} disabled={uploading} />
+            </label>
+            <button
+              type="button"
+              onClick={() => onChange('')}
+              className="bg-black/60 hover:bg-black/80 text-white rounded px-2.5 py-1.5 transition-colors"
+            >
+              <X size={12} />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <label className={`flex flex-col items-center justify-center w-full h-36 border-2 border-dashed rounded-lg transition-colors cursor-pointer ${
+          uploading
+            ? 'border-brand-navy/40 bg-brand-navy/5'
+            : 'border-gray-300 hover:border-brand-navy/50 hover:bg-gray-50'
+        }`}>
+          <div className="flex flex-col items-center gap-1.5 text-gray-400 pointer-events-none">
+            {uploading
+              ? <div className="w-5 h-5 border-2 border-brand-navy/40 border-t-brand-navy rounded-full animate-spin" />
+              : <ImageIcon size={24} />}
+            <span className="text-xs font-medium">{uploading ? 'Uploading…' : 'Click to upload image'}</span>
+            <span className="text-xs text-gray-300">JPG, PNG, WebP · max 5 MB</span>
+          </div>
+          <input type="file" accept="image/*" className="hidden" onChange={handleFile} disabled={uploading} />
+        </label>
+      )}
+      {uploadError && <p className="text-xs text-red-500 mt-1">{uploadError}</p>}
+    </div>
   )
 }
 
@@ -134,9 +210,11 @@ function PostFormPanel({
         </div>
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Featured Image URL</label>
-        <input type="url" {...field('featured_image')} placeholder="https://…" className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-navy" />
+      <div className="grid grid-cols-1 gap-4">
+        <ImageUploadField
+          value={form.featured_image}
+          onChange={(url) => setForm(p => ({ ...p, featured_image: url }))}
+        />
       </div>
 
       <div>
@@ -306,31 +384,47 @@ export default function BlogPage() {
     setGeneratedForm(null)
     setShowGenPreview(false)
 
-    const res = await fetch('/api/admin/blog/generate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: genTitle, rawContent: genRawContent, keywords: genKeywords }),
-    })
-    const json = await res.json()
+    let res: Response
+    let json: any
 
-    if (!res.ok) {
-      setGenError(json.error ?? 'Generation failed.')
+    try {
+      res = await fetch('/api/admin/blog/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: genTitle, rawContent: genRawContent, keywords: genKeywords }),
+      })
+      json = await res.json()
+    } catch (err: any) {
+      setGenError(`Network error: ${err.message ?? 'Could not reach the server.'}`)
       setGenerating(false)
       return
     }
 
-    setGeneratedForm({
-      title:           json.title ?? genTitle,
-      slug:            json.slug ?? slugify(genTitle),
-      content:         json.content ?? '',
-      excerpt:         json.excerpt ?? '',
-      featured_image:  '',
-      author:          'Seagull Inflatables Team',
-      status:          'draft',
-      meta_title:      json.meta_title ?? '',
-      meta_description: json.meta_description ?? '',
-      tags:            tagsToString(json.tags),
-    })
+    if (!res.ok) {
+      setGenError(json?.error ?? `Server error (${res.status}). Please try again.`)
+      setGenerating(false)
+      return
+    }
+
+    try {
+      setGeneratedForm({
+        title:            json.title ?? genTitle,
+        slug:             json.slug ?? slugify(genTitle),
+        content:          json.content ?? '',
+        excerpt:          json.excerpt ?? '',
+        featured_image:   '',
+        author:           'Seagull Inflatables Team',
+        status:           'draft',
+        meta_title:       json.meta_title ?? '',
+        meta_description: json.meta_description ?? '',
+        tags:             tagsToString(json.tags),
+      })
+      setTimeout(() => {
+        document.getElementById('gen-result')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }, 50)
+    } catch (err: any) {
+      setGenError(`Failed to display result: ${err.message}`)
+    }
     setGenerating(false)
   }
 
@@ -582,7 +676,7 @@ export default function BlogPage() {
 
           {/* Generated result */}
           {generatedForm && (
-            <div className="bg-white rounded-xl border-2 border-brand-navy/20 p-6 space-y-4">
+            <div id="gen-result" className="bg-white rounded-xl border-2 border-brand-navy/20 p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-base font-semibold text-gray-900">Review &amp; Edit Generated Post</h2>
@@ -640,6 +734,13 @@ export default function BlogPage() {
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-brand-navy"
                   />
                 </div>
+              </div>
+
+              <div className="grid grid-cols-1">
+                <ImageUploadField
+                  value={generatedForm.featured_image}
+                  onChange={(url) => setGeneratedForm(p => p ? { ...p, featured_image: url } : p)}
+                />
               </div>
 
               <div>

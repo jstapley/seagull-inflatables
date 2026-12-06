@@ -40,22 +40,17 @@ function NavContent({
   return (
     <div className="flex flex-col h-full">
       {/* Logo */}
-      <div className="px-4 py-5 border-b border-white/10">
-        <div className="flex items-center gap-3">
+      <div className="px-4 py-4 border-b border-white/10">
+        <div className="flex flex-col items-center gap-2">
           <Image
             src="/images/seagull-logo.gif"
             alt="Seagull Inflatables"
-            width={36}
-            height={36}
+            width={180}
+            height={80}
             unoptimized
-            className="w-9 h-9 flex-shrink-0"
+            className="w-full h-auto"
           />
-          <div>
-            <p className="text-white font-bold text-sm leading-tight tracking-wide">
-              SEAGULL INFLATABLES
-            </p>
-            <p className="text-white/40 text-xs">Admin Portal</p>
-          </div>
+          <p className="text-white/50 text-xs tracking-wide">Admin Portal</p>
         </div>
       </div>
 
@@ -146,12 +141,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Image
             src="/images/seagull-logo.gif"
             alt="Seagull Inflatables"
-            width={28}
-            height={28}
+            width={32}
+            height={32}
             unoptimized
-            className="w-7 h-7"
+            className="w-8 h-8"
           />
-          <p className="text-white font-bold text-sm tracking-wide">SEAGULL INFLATABLES</p>
+          <p className="text-white/60 text-xs tracking-wide">Admin Portal</p>
         </div>
         <button onClick={() => setMobileOpen(true)} className="text-white p-1">
           <Menu size={22} />
@@ -163,7 +158,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div className="w-64 bg-brand-navy flex flex-col h-full shadow-xl">
             <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
-              <p className="text-white font-bold text-sm tracking-wide">SEAGULL INFLATABLES</p>
+              <p className="text-white/60 text-xs tracking-wide">Admin Portal</p>
               <button onClick={() => setMobileOpen(false)} className="text-white/60 hover:text-white">
                 <X size={20} />
               </button>
