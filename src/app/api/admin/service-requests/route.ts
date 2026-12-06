@@ -30,15 +30,19 @@ export async function GET(request: NextRequest) {
     return Response.json(data)
   }
 
-  // List all
-  const { data, error } = await supabase
+  // List all (optionally filtered by customer_id or vessel_id)
+  const customerId = searchParams.get('customer_id')
+  const vesselId   = searchParams.get('vessel_id')
+
+  let query = supabase
     .from('service_requests')
-    .select(`
-      *,
-      customer:customers(id, name),
-      vessel:vessels(id, name)
-    `)
+    .select(`*, customer:customers(id, name), vessel:vessels(id, name)`)
     .order('created_at', { ascending: false })
+
+  if (customerId) query = query.eq('customer_id', customerId)
+  if (vesselId)   query = query.eq('vessel_id', vesselId)
+
+  const { data, error } = await query
 
   if (error) return Response.json({ error: error.message }, { status: 500 })
   return Response.json(data)
