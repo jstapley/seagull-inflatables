@@ -22,6 +22,7 @@ interface FormState {
   vessel_name: string
   service_type: ServiceTypeKey | ''
   description: string
+  consent: boolean
 }
 
 const emptyForm: FormState = {
@@ -31,6 +32,7 @@ const emptyForm: FormState = {
   vessel_name:   '',
   service_type:  '',
   description:   '',
+  consent:       false,
 }
 
 export default function ServiceRequestPage() {
@@ -48,6 +50,10 @@ export default function ServiceRequestPage() {
     e.preventDefault()
     if (!form.service_type) {
       setError('Please select a service type.')
+      return
+    }
+    if (!form.consent) {
+      setError('Please confirm your consent to the collection of your personal data.')
       return
     }
     setSubmitting(true)
@@ -226,6 +232,22 @@ export default function ServiceRequestPage() {
                     className={inputClass + ' resize-none'}
                     placeholder="Tell us about your vessel and what service you need. Include any relevant details such as make/model, service history, and urgency..."
                   />
+                </div>
+
+                {/* Consent */}
+                <div className="flex items-start gap-3 pt-1">
+                  <input
+                    id="consent"
+                    type="checkbox"
+                    required
+                    checked={form.consent}
+                    onChange={(e) => setForm(prev => ({ ...prev, consent: e.target.checked }))}
+                    className="mt-0.5 h-4 w-4 accent-brand-navy shrink-0"
+                  />
+                  <label htmlFor="consent" className="text-sm text-gray-600 leading-relaxed">
+                    I consent to Seagull Inflatables Ltd collecting and storing my personal information to process this service request, in accordance with their{' '}
+                    <a href="/privacy-policy" className="text-brand-red hover:underline">Privacy Policy</a>. *
+                  </label>
                 </div>
 
                 <button

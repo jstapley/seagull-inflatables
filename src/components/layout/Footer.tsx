@@ -132,12 +132,16 @@ export default function Footer() {
 
       {/* Bottom bar */}
       <div className="border-t border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row justify-between items-center gap-2 text-white/50 text-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row justify-between items-center gap-3 text-white/50 text-xs">
           <p>
             &copy; {new Date().getFullYear()} Seagull Inflatables Ltd. All
             rights reserved.
           </p>
-          <p>Falmouth, Antigua and Barbuda</p>
+          <div className="flex items-center gap-4">
+            <Link href="/privacy-policy" className="hover:text-white/80 transition-colors">Privacy Policy</Link>
+            <Link href="/terms" className="hover:text-white/80 transition-colors">Terms &amp; Conditions</Link>
+            <Link href="/cookie-policy" className="hover:text-white/80 transition-colors">Cookie Policy</Link>
+          </div>
         </div>
       </div>
     </footer>

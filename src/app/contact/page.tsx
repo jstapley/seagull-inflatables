@@ -8,94 +8,94 @@ import type { Metadata } from "next";
 // Can't export metadata from client component — move to a server wrapper if needed
 // export const metadata: Metadata = { title: "Contact Us" };
 
+const inputClass = 'w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-navy focus:border-transparent transition'
+
 function ContactForm() {
-  const [submitted, setSubmitted] = useState(false);
+  const [form, setForm] = useState({ name: '', email: '', phone: '', vessel: '', service: '', message: '', consent: false })
+  const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  function set(field: keyof typeof form) {
+    return (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+      setForm(prev => ({ ...prev, [field]: e.target.value }))
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!form.consent) {
+      setError('Please confirm your consent to the collection of your personal data.')
+      return
+    }
+    setSubmitting(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: form.name, email: form.email, phone: form.phone || undefined, vessel: form.vessel || undefined, service: form.service || undefined, message: form.message }),
+      })
+      if (!res.ok) {
+        const data = await res.json()
+        throw new Error(data.error || 'Something went wrong. Please try again.')
+      }
+      setSubmitted(true)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   if (submitted) {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <CheckCircle size={56} className="text-green-500 mb-5" />
-        <h3 className="text-2xl font-bold text-gray-800 mb-2">
-          Message Received!
-        </h3>
+        <h3 className="text-2xl font-bold text-gray-800 mb-2">Message Received!</h3>
         <p className="text-gray-500 max-w-sm">
-          Thank you for getting in touch. We&apos;ll get back to you as soon as
-          possible — usually within one business day.
+          Thank you for getting in touch. We&apos;ll get back to you as soon as possible — usually within one business day.
         </p>
-        <button
-          onClick={() => setSubmitted(false)}
-          className="mt-6 text-brand-red text-sm font-medium hover:underline"
-        >
+        <button onClick={() => { setSubmitted(false); setForm({ name: '', email: '', phone: '', vessel: '', service: '', message: '', consent: false }) }} className="mt-6 text-brand-red text-sm font-medium hover:underline">
           Send another message
         </button>
       </div>
-    );
+    )
   }
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        setSubmitted(true);
-      }}
-      className="space-y-5"
-    >
+    <form onSubmit={handleSubmit} className="space-y-5">
+      {error && (
+        <div className="bg-red-50 text-red-700 text-sm px-4 py-3 rounded-lg border border-red-200">{error}</div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            Name <span className="text-brand-red">*</span>
-          </label>
-          <input
-            type="text"
-            required
-            className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-navy focus:border-transparent transition"
-            placeholder="Your full name"
-          />
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">Name <span className="text-brand-red">*</span></label>
+          <input type="text" required value={form.name} onChange={set('name')} className={inputClass} placeholder="Your full name" />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            Email <span className="text-brand-red">*</span>
-          </label>
-          <input
-            type="email"
-            required
-            className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-navy focus:border-transparent transition"
-            placeholder="your@email.com"
-          />
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">Email <span className="text-brand-red">*</span></label>
+          <input type="email" required value={form.email} onChange={set('email')} className={inputClass} placeholder="your@email.com" />
         </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            Phone <span className="text-gray-400">(optional)</span>
-          </label>
-          <input
-            type="tel"
-            className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-navy focus:border-transparent transition"
-            placeholder="+1 (268) 000-0000"
-          />
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">Phone <span className="text-gray-400">(optional)</span></label>
+          <input type="tel" value={form.phone} onChange={set('phone')} className={inputClass} placeholder="+1 (268) 000-0000" />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1.5">
-            Vessel Name <span className="text-gray-400">(optional)</span>
-          </label>
-          <input
-            type="text"
-            className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-navy focus:border-transparent transition"
-            placeholder="M/Y Example"
-          />
+          <label className="block text-sm font-medium text-gray-700 mb-1.5">Vessel Name <span className="text-gray-400">(optional)</span></label>
+          <input type="text" value={form.vessel} onChange={set('vessel')} className={inputClass} placeholder="M/Y Example" />
         </div>
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">
-          Service Required
-        </label>
-        <select className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-navy focus:border-transparent transition text-gray-700 bg-white">
-          <option value="">Select a service (optional)</option>
-          <option>Life Rafts & LSA</option>
-          <option>Inflatables, Dinghies & Tenders</option>
+        <label className="block text-sm font-medium text-gray-700 mb-1.5">Service Required <span className="text-gray-400">(optional)</span></label>
+        <select value={form.service} onChange={set('service')} className={`${inputClass} text-gray-700 bg-white`}>
+          <option value="">Select a service</option>
+          <option>Life Rafts &amp; LSA</option>
+          <option>Inflatables, Dinghies &amp; Tenders</option>
           <option>Fire Extinguishers</option>
           <option>Outboard Engines</option>
           <option>GMDSS Radio</option>
@@ -106,28 +106,32 @@ function ContactForm() {
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1.5">
-          Message <span className="text-brand-red">*</span>
-        </label>
-        <textarea
-          required
-          rows={6}
-          className="w-full border border-gray-300 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-navy focus:border-transparent transition resize-none"
-          placeholder="Tell us about your vessel and what service you need. Include any relevant details such as make/model, service history, and urgency..."
-        />
+        <label className="block text-sm font-medium text-gray-700 mb-1.5">Message <span className="text-brand-red">*</span></label>
+        <textarea required rows={6} value={form.message} onChange={set('message')} className={`${inputClass} resize-none`} placeholder="Tell us about your vessel and what service you need..." />
       </div>
 
-      <button
-        type="submit"
-        className="w-full bg-brand-red hover:bg-brand-red-dark text-white font-semibold py-3.5 rounded-lg transition-colors text-base"
-      >
-        Send Message
+      {/* Consent */}
+      <div className="flex items-start gap-3 pt-1">
+        <input
+          id="contact-consent"
+          type="checkbox"
+          required
+          checked={form.consent}
+          onChange={(e) => setForm(prev => ({ ...prev, consent: e.target.checked }))}
+          className="mt-0.5 h-4 w-4 accent-brand-navy shrink-0"
+        />
+        <label htmlFor="contact-consent" className="text-sm text-gray-600 leading-relaxed">
+          I consent to Seagull Inflatables Ltd collecting and storing my personal information to respond to my enquiry, in accordance with their{' '}
+          <a href="/privacy-policy" className="text-brand-red hover:underline">Privacy Policy</a>. *
+        </label>
+      </div>
+
+      <button type="submit" disabled={submitting} className="w-full bg-brand-red hover:bg-brand-red-dark text-white font-semibold py-3.5 rounded-lg transition-colors text-base disabled:opacity-60">
+        {submitting ? 'Sending…' : 'Send Message'}
       </button>
-      <p className="text-xs text-gray-400 text-center">
-        We respond to all enquiries within one business day.
-      </p>
+      <p className="text-xs text-gray-400 text-center">We respond to all enquiries within one business day.</p>
     </form>
-  );
+  )
 }
 
 export default function ContactPage() {
